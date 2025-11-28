@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  log-server:
+    build: ./server
+    container_name: log-server
+    ports:
+      - "8082:8082"
+      - "8083:8083" # Metrics
+    volumes:
+      - ./server_data:/app/data
+    command: ["./server", "-port", "8082", "-storage", "/app/data/logs.json"]
+
+  log-collector:
+    build: ./collector
+    container_name: log-collector
+    ports:
+      - "9000:9000"
+      - "8081:8081" # Metrics
+    environment:
+      - SERVER_URL=http://log-server:8082
+    command: ["./collector", "-port", "9000", "-protocol", "tcp", "-server", "http://log-server:8082", "-workers", "10"]
+    depends_on:
+      - log-server
+
+  client-linux:
+    build: ./client
+    container_name: client-linux
+    command: ["./client", "-target", "log-collector:9000", "-protocol", "tcp", "-type", "linux", "-hostname", "linux-host-1"]
+    depends_on:
+      - log-collector
+
+  client-windows:
+    build: ./client
+    container_name: client-windows
+    command: ["./client", "-target", "log-collector:9000", "-protocol", "tcp", "-type", "windows", "-hostname", "win-host-1"]
+    depends_on:
+      - log-collector

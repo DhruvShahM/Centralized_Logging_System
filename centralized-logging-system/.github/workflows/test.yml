@@ -1,0 +1,49 @@
+name: Automated Testing
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+
+    services:
+      # We don't need services here because we use docker-compose in the steps
+      # But usually for unit tests we just run go test
+    
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.21'
+
+    - name: Build Docker Images
+      run: docker-compose build
+
+    - name: Start Services
+      run: docker-compose up -d
+
+    - name: Wait for Services
+      run: sleep 10
+
+    - name: Run Unit Tests - Client
+      run: cd client && go test -v ./...
+
+    - name: Run Unit Tests - Collector
+      run: cd collector && go test -v ./...
+
+    - name: Run Unit Tests - Server
+      run: cd server && go test -v ./...
+
+    - name: Run Integration Tests
+      run: cd integration_tests && go test -v ./...
+
+    - name: Stop Services
+      if: always()
+      run: docker-compose down
